@@ -9,5 +9,6 @@ if [ -z "${SENTRY_DSN:-}" ]; then
 fi
 command -v agy >/dev/null || { echo "The agy command line is not installed." >&2; exit 1; }
 [ -x .venv/bin/python ] || { echo "Create .venv first, see README.md." >&2; exit 1; }
+export SENTRY_AGENT_HINTS=0  # the SDK's setup hint prints this machine's folder path, which would end up in a screen recording
 [ $# -gt 0 ] || set -- v1 v2 v3
 exec ./loop.sh "sentry-$(date +%Y%m%d-%H%M%S)" "$@"

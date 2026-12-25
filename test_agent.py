@@ -1,5 +1,5 @@
 """Tests that need no Sentry account and no model. Run: .venv/bin/python test_agent.py"""
-import json, os, pathlib, subprocess, sys, tempfile, types
+import getpass, json, os, pathlib, socket, subprocess, tempfile, types
 import sentry_sdk
 from sentry_sdk.transport import Transport
 import agent, model, report, run, tracing
@@ -27,6 +27,7 @@ def play(version, replies):
     def fake_agy(command, **kw):
         assert command[0] == "agy"
         text = next(replies)
+        subprocess.run(["true"])  # a real command, so an extra span shows up if the stdlib integration is ever on
         if text == "BROKEN":
             return types.SimpleNamespace(stdout="", returncode=1)
         return types.SimpleNamespace(returncode=0, stdout=json.dumps({"status": "SUCCESS", "num_turns": 1, "response": text, "usage": {
@@ -54,6 +55,8 @@ for version in ("v2", "v3"):
     assert finished and saved["verdicts"] == [{"claim": "5 of 6", "status": "supported", "file": "log.txt", "quote": "5 of 6"}], saved["verdicts"]
     assert "SECRET" not in json.dumps(saved), "the agent must not read outside the project"
     assert folder not in json.dumps(saved) and folder not in json.dumps(sent), "folder names must stay on this machine"
+    for private in ("/Users/", "/home/", socket.gethostname(), getpass.getuser()):
+        assert private not in json.dumps(sent), "nothing about this machine or its user goes to Sentry"
     ops = [value(s, "gen_ai.operation.name") for s in sent]
     assert len(sent) == 16 and ops.count("invoke_agent") == 1 and ops.count("chat") == 8 and ops.count("execute_tool") == 7, ops
     assert len({value(s, "gen_ai.conversation.id") for s in sent}) == 1 and value(sent[0], "gen_ai.conversation.id"), "one conversation ID on every span"
