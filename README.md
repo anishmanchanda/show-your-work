@@ -10,7 +10,7 @@ You need Python 3, and the `agy` command line signed in to your own account. The
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python test_agent.py
-.venv/bin/python run.py v3 my-run      # 2 to 4 minutes, writes results/my-run.json
+.venv/bin/python run.py v3 my-run      # about 2 minutes, writes results/my-run.json
 .venv/bin/python report.py results/my-run.json
 ```
 
@@ -40,7 +40,26 @@ read -rs SENTRY_DSN && export SENTRY_DSN
 `send.sh` runs all three versions live, one after the other, and refuses to start without the variable. It never replays saved runs. `./send.sh v3` runs only one version.
 
 ## Results
-@@RESULTS@@
+| Clean runs, 25 Dec | v1 (2 runs) | v2 (2 runs) | v3 (2 runs) |
+|---|---|---|---|
+| Time | 109 and 125 s | 130 and 114 s | 142 and 134 s |
+| `agy` calls | 7 and 8 | 8 and 7 | 9 and 9 |
+| Input tokens | 140,972 and 162,600 | 187,571 and 188,980 | 192,907 and 193,402 |
+| Cached part of the input | 71,340 and 107,010 | 109,827 and 125,762 | 138,543 and 123,739 |
+| Output tokens | 3,155 and 3,674 | 4,158 and 3,907 | 4,056 and 3,859 |
+| Numbers with no verdict | 5 and 5 | 0 and 0 | 0 and 0 |
+| Planted mistakes caught, out of 4 | 4 and 4 | 4 and 4 | 4 and 4 |
+| True claims called wrong | 0 and 0 | 0 and 0 | 0 and 0 |
+| True numbers inside a claim called wrong | 12 and 12 | 2 and 1 | 1 and 1 |
+| "91% of colleges" filed as | skipped, both times | not a result, both times | no evidence, both times |
+
+These six runs went one at a time, with nothing else calling `agy`. Four earlier runs, two of v1 and two of v2, are in `results/` too. They agree on the rows about verdicts, except that v1 left 7 numbers unchecked in one of them. Some of them ran at the same time, so don't use their timings. We stopped at two clean runs per version because the `agy` allowance was down to 20%, and the live runs for Sentry need the rest.
+
+**What got better:** v2 and v3 give every number a verdict, and v3 also files the 91% claim correctly.
+**What didn't:** all three versions caught all four planted mistakes, so the changes didn't improve that. v3 was slower than v1 and used more tokens.
+
+### How much of the input is `agy` itself
+We sent `agy` one tiny prompt, "Reply with the word ok.", three times. Each one used 18,195 input tokens (`results/overhead.json`). Our words are only a few of those. `agy` adds the rest to every call, and we can't see or remove it. In the clean runs it was about 85% to 90% of all input tokens.
 
 ## Limits
 - We tested one README, and we changed the agent while looking at it. We don't know how well it does on others.

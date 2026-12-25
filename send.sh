@@ -4,7 +4,7 @@
 # It never replays saved runs. Each run needs the agy command line, signed in, and 2 to 4 minutes.
 cd "$(dirname "$0")" || exit 1
 if [ -z "${SENTRY_DSN:-}" ]; then
-  echo "SENTRY_DSN is not set, so nothing would reach Sentry. See "Send the traces to Sentry" in README.md." >&2
+  echo 'SENTRY_DSN is not set, so nothing would reach Sentry. See "Send the traces to Sentry" in README.md.' >&2
   exit 1
 fi
 command -v agy >/dev/null || { echo "The agy command line is not installed." >&2; exit 1; }

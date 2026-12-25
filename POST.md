@@ -42,11 +42,24 @@ One thing to know if you wrap a command line program: Sentry's Python SDK also t
 
 I ran three versions of the agent. The numbers below come from the span records the agent saves on my machine, from runs on 25 December. [[UPDATE: replace with the live runs shown in the screenshots]]
 
-@@TABLE@@
+| Clean runs, 25 Dec | v1 (2 runs) | v2 (2 runs) | v3 (2 runs) |
+|---|---|---|---|
+| Time | 109 and 125 s | 130 and 114 s | 142 and 134 s |
+| `agy` calls | 7 and 8 | 8 and 7 | 9 and 9 |
+| Input tokens | 140,972 and 162,600 | 187,571 and 188,980 | 192,907 and 193,402 |
+| Cached part of the input | 71,340 and 107,010 | 109,827 and 125,762 | 138,543 and 123,739 |
+| Output tokens | 3,155 and 3,674 | 4,158 and 3,907 | 4,056 and 3,859 |
+| Numbers with no verdict | 5 and 5 | 0 and 0 | 0 and 0 |
+| Planted mistakes caught, out of 4 | 4 and 4 | 4 and 4 | 4 and 4 |
+| True claims called wrong | 0 and 0 | 0 and 0 | 0 and 0 |
+| True numbers inside a claim called wrong | 12 and 12 | 2 and 1 | 1 and 1 |
+| "91% of colleges" filed as | skipped, both times | not a result, both times | no evidence, both times |
+
+Two clean runs per version is a small sample. I also have four earlier runs, two of v1 and two of v2, but some of them ran at the same time, so I don't use their timings.
 
 ### 1. How the agent performs
 
-**Nearly all of the input isn't mine.** I sent `agy` one tiny prompt, "Reply with the word ok." It used 18,195 input tokens, three times out of three. My sentence is only a few of them. The rest is what `agy` adds by itself: its own instructions, and probably its own tools, which I can't see. It adds them to every call, so @@OVERHEAD@@.
+**Nearly all of the input isn't mine.** I sent `agy` one tiny prompt, "Reply with the word ok." It used 18,195 input tokens, three times out of three. My sentence is only a few of them. The rest is what `agy` adds by itself: its own instructions, and probably its own tools, which I can't see. It adds them to every call, so it was about 85% to 90% of all the input tokens in these six runs.
 
 **Time follows the number of calls.** Most calls took 13 to 17 seconds, whatever they did. My own tools took almost no time. The only way to make this agent faster is to make fewer calls.
 
@@ -54,13 +67,13 @@ I can't give a cost. `agy` doesn't report one, and I have no price for the model
 
 ### 2. What went wrong
 
-**The first version stopped early and looked fine.** It caught all four planted mistakes and said it was done. But it left @@V1MISSED@@ numbers with no verdict, and one of them was "91% of colleges", the biggest claim in the README. It also put whole paragraphs under one "wrong" verdict, so true numbers got the same label as the false one. @@SWEPT@@
+**The first version stopped early and looked fine.** It caught all four planted mistakes and said it was done. But it left five numbers with no verdict, and one of them was "91% of colleges", the biggest claim in the README. It also put whole paragraphs under one "wrong" verdict, so true numbers got the same label as the false one. In both clean runs, 12 true numbers sat inside a claim called wrong.
 
 **Then I fooled myself about tokens.** My second version records verdicts in batches. Going by `agy`'s `input_tokens`, my first two runs of version one used 252,925 and 125,117, and the first two of version two used 61,033 and 78,144. It looked like a big saving. It wasn't. `agy` leaves cached tokens out of `input_tokens`, and Sentry's docs say the input total should include them. In the cached calls, the cached number was several times bigger than the "input" number, so it couldn't be a part of it. My second version just had more of its input cached. With the cached tokens added back, the same four runs used 270,205 and 159,677, then 168,553 and 164,635. The saving was gone.
 
 **The second version hid a claim.** It couldn't finish until every number had a verdict. So it filed "91% of colleges leave out or understate what students will really pay" as `not_a_result`. That is a factual claim, and no saved file backs it up. The right answer is `no_evidence`.
 
-**Some calls were really two.** A few `chat` spans had about 44,000 input tokens, twice as many as the calls next to them. `agy` still said it took one turn. In one of them, the cached part was exactly the size of the whole prompt. I think `agy` asked the model twice inside one call, but I can't see inside it to be sure.
+**Some calls were really two.** Four `chat` spans, all in version two, had 41,000 to 44,500 input tokens, about twice as many as the calls next to them. Where I saved `agy`'s own reply, it still said it took one turn. I think `agy` asked the model twice inside one call, but I can't see inside it to be sure.
 
 [[SCREENSHOT: v1 AI Spans]]
 
@@ -76,11 +89,11 @@ I can't give a cost. `agy` doesn't report one, and I have no price for the model
 | Tool description | `no_evidence` | left the claim out |
 | Prompt | `no_evidence` | opened more files first |
 
-Changing either text fixed the label. I changed the prompt, because it had caused the skipping too: it asked about each number the README "claims as a result", and a government statistic isn't the project's own result. Now it asks about each number. Six replays are a small test, so I checked it with full runs. @@V3@@
+Changing either text fixed the label. I changed the prompt, because it had caused the skipping too: it asked about each number the README "claims as a result", and a government statistic isn't the project's own result. Now it asks about each number. Six replays are a small test, so I checked it with full runs. Both full runs of version three filed the 91% claim as `no_evidence`. All four runs of version two had filed it as `not_a_result`. Version three also opened the data file by itself and found the proof for two grade limits that version two had waved through as "not a result".
 
 **The tokens:** I add the cached tokens back before sending the span, and I also save what `agy` said, so anyone can check the sum.
 
-**What didn't get better:** @@NOTBETTER@@
+**What didn't get better:** All three versions caught all four planted mistakes, so my changes didn't improve that. Version three is also the slowest and uses the most tokens: 134 and 142 seconds, against 109 and 125 for version one. It does more checking, and that costs calls. The first version looked cheap because it skipped work.
 
 [[SCREENSHOT: v3 AI Spans]]
 

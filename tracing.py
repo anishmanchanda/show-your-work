@@ -1,5 +1,5 @@
 """Send spans to Sentry when SENTRY_DSN is set. Always keep our own copy in results/, so numbers in the post can be checked."""
-import json, os, time, uuid
+import json, os, sys, time, uuid
 from contextlib import contextmanager
 import sentry_sdk
 from sentry_sdk.integrations.stdlib import StdlibIntegration
@@ -39,6 +39,7 @@ def span(op, name, **attrs):
             raise
         finally:
             row["seconds"] = round(time.monotonic() - began, 2)
+            print(f"{row['seconds']:6.1f} s  {name}  {attrs.get('sentry.status.message', '')}", file=sys.stderr)  # so a run can be watched
 
 def save(path, extra):
     with open(path, "w") as f:
