@@ -1,0 +1,9 @@
+# Disclosures
+
+- **Claude wrote most of the code and most of the text here**, including the draft post. Anish chose the project and is responsible for what gets published.
+- **The agent's model is Gemini.** It runs as `gemini-4-hydrogen-low` through the `agy` command line. `agy` adds its own instructions to every call, and we can't see or remove them. It also doesn't tell us the exact model that answered, so our traces repeat the name we asked for.
+- **We planted the four wrong numbers** in `sample/README.md`. `answers.json` lists them with the right ones, and it sits outside the folder the agent can read. The agent isn't told that any numbers were changed.
+- **The sample is Anish's own project**, The Catch. We copied its README, one data file and two result files. Nobody else's work was changed.
+- **Every run is kept**, including the ones we didn't like. Runs named `before-*` and `after-*` came first. Some of them ran at the same time, so we don't use their timings. In `before-1` and `before-2` we corrected the token count after the run, and each file has a note saying so.
+- **The third version was picked with six replayed model calls**, saved in `results/probes/`. Two had the old wording, two a new prompt and two a new tool description.
+- **We only tested one sample.** The changes were made while looking at it, so the results don't show how well the agent does on other projects.

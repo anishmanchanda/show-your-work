@@ -1,6 +1,6 @@
 """One line per saved run, then the range and median for each version. Usage: .venv/bin/python report.py results/*.json"""
 import json, pathlib, statistics, sys
-from agent import missing
+from agent import missing, numbers
 
 KEY = json.load(open("answers.json"))
 SAMPLE = pathlib.Path("sample")
@@ -10,6 +10,11 @@ def score(verdicts):
     wrong = [v["claim"] for v in verdicts if v["status"] == "wrong"]
     caught = [k["phrase"] for k in KEY if any(k["phrase"] in c for c in wrong)]
     return caught, [c for c in wrong if not any(k["phrase"] in c for k in KEY)]
+
+def swept(verdicts):
+    """Distinct numbers inside claims called wrong, apart from the planted ones: true numbers that got the label too."""
+    planted = {k["wrong"] for k in KEY}
+    return {n for v in verdicts if v["status"] == "wrong" for n in numbers(v["claim"])} - planted
 
 def row(path):
     r = json.load(open(path))
@@ -21,7 +26,7 @@ def row(path):
     return {"run": pathlib.Path(path).stem, "version": version, "finished": r["finished"], "seconds": round(next(s["seconds"] for s in r["spans"] if s["op"] == "invoke_agent")),
             "agy calls": len(chats), "input": total("input_tokens"), "of it cached": total("cache_read.input_tokens"), "output": total("output_tokens"),
             "failed tools": sum("error.type" in s["attrs"] for s in r["spans"] if s["op"] == "execute_tool"), "verdicts": len(r["verdicts"]),
-            "unchecked numbers": len(missing(SAMPLE, r["verdicts"])), "caught": len(caught), "false alarms": len(false),
+            "unchecked numbers": len(missing(SAMPLE, r["verdicts"])), "caught": len(caught), "false alarms": len(false), "true numbers inside a wrong claim": len(swept(r["verdicts"])),
             "91% filed as": next((v["status"] for v in r["verdicts"] if "91%" in v["claim"]), "skipped")}, false
 
 if __name__ == "__main__":
