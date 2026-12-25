@@ -1,0 +1,10 @@
+{
+ "command": "agy --output-format json --sandbox --model gemini-4-hydrogen-low --disable-slash-commands -p \"Reply with the word ok.\"",
+ "when": "25 Dec 2026, about 13:06 IST, in an empty folder, one at a time",
+ "note": "usage and duration as agy printed them; agy's own conversation ids left out",
+ "replies": [
+  {"response": "ok", "duration_seconds": 8.876084, "num_turns": 1, "usage": {"input_tokens": 18195, "output_tokens": 23, "thinking_tokens": 21, "cache_read_tokens": 0, "total_tokens": 18218}},
+  {"response": "ok", "duration_seconds": 6.682372, "num_turns": 1, "usage": {"input_tokens": 18195, "output_tokens": 23, "thinking_tokens": 21, "cache_read_tokens": 0, "total_tokens": 18218}},
+  {"response": "ok", "duration_seconds": 8.059589, "num_turns": 1, "usage": {"input_tokens": 18195, "output_tokens": 18, "thinking_tokens": 16, "cache_read_tokens": 0, "total_tokens": 18213}}
+ ]
+}
