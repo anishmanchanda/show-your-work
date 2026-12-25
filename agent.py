@@ -1,8 +1,8 @@
-"""Show Your Work: check every number a README claims against the project's own saved results."""
-import json, pathlib, re, subprocess, sys, tempfile, uuid
-import tracing
+"""Show Your Work: check every number a README claims against the project's own saved results. This is the third version; see versions/ for the first two."""
+import json, re
+import model
 
-MODEL, NAME, MAX_TURNS = "gemini-4-hydrogen-low", "Show Your Work", 40
+MAX_TURNS = 40
 TOOLS = [
     {"name": "list_files", "description": "List the project's files. No arguments."},
     {"name": "read_file", "description": "Read one file. Arguments: path."},
@@ -10,28 +10,8 @@ TOOLS = [
     {"name": "verdicts", "description": "Record many claims in one call. Arguments: items, a list of {claim (the exact words from README.md, with the number), status (supported, wrong, no_evidence or not_a_result), file, quote (exact words copied from that file; both empty for no_evidence and not_a_result)}."},
     {"name": "done", "description": "Finish. Refused while a number in README.md has no verdict. No arguments."},
 ]
-SYSTEM = ("You check a project's README.md. For each number it claims as a result, find the saved result that backs it up. "
-          "Reply with one JSON object only: {\"tool\": name, \"args\": {...}}. Use only these tools, never your own:\n" + json.dumps(TOOLS))
-
-def ask(history):
-    """One model call through the agy command line. Returns its text and token counts."""
-    prompt = SYSTEM + "\n\nSo far:\n" + "\n".join(history) + "\n\nNext JSON:"
-    with tracing.span("chat", f"chat {MODEL}", **{"gen_ai.request.model": MODEL, "gen_ai.provider.name": "google", "gen_ai.agent.name": NAME,
-                      "gen_ai.system_instructions": SYSTEM, "gen_ai.input.messages": json.dumps([{"role": "user", "parts": [{"type": "text", "content": "\n".join(history)}]}])}) as put:
-        with tempfile.TemporaryDirectory() as empty:
-            run = subprocess.run(["agy", "--output-format", "json", "--sandbox", "--model", MODEL, "--disable-slash-commands", "-p", prompt],
-                                 cwd=empty, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=180)
-        reply = json.loads(run.stdout[run.stdout.index("{"):])
-        if reply["status"] != "SUCCESS":
-            raise RuntimeError(reply["status"])
-        use = reply["usage"]
-        put("gen_ai.response.model", MODEL)
-        put("gen_ai.usage.input_tokens", use["input_tokens"] + use["cache_read_tokens"])  # agy leaves cached tokens out; Sentry wants them in
-        put("gen_ai.usage.output_tokens", use["output_tokens"])
-        put("gen_ai.usage.cache_read.input_tokens", use["cache_read_tokens"])
-        put("gen_ai.usage.reasoning.output_tokens", use["thinking_tokens"])
-        put("gen_ai.output.messages", json.dumps([{"role": "assistant", "parts": [{"type": "text", "content": reply["response"]}]}]))
-        return reply["response"]
+PROMPT = ("You check a project's README.md. For each number in it, find the saved file that backs it up. "
+          "Reply with one JSON object only: {\"tool\": name, \"args\": {...}}. Use only these tools, never your own:\n")
 
 NUMBER = re.compile(r"[$₹]?\d[\d,]*(?:\.\d+)?%?")
 
@@ -73,32 +53,20 @@ def use_tool(root, name, args, verdicts):
         return "finished"
     raise ValueError(f"no tool called {name}")
 
-def run(root):
-    root, history, verdicts, finished = pathlib.Path(root).resolve(), ["Task: check README.md"], [], False
-    with tracing.span("invoke_agent", f"invoke_agent {NAME}", **{"gen_ai.agent.name": NAME, "gen_ai.request.model": MODEL, "gen_ai.conversation.id": uuid.uuid4().hex}) as put:
-        for _ in range(MAX_TURNS):
-            text = ask(history)
-            name, result = "unreadable", ""
-            try:
-                step = json.loads(text[text.index("{"):text.rindex("}") + 1])
-                name, args = step["tool"], step.get("args") or {}
-                with tracing.span("execute_tool", f"execute_tool {name}", **{"gen_ai.tool.name": name, "gen_ai.agent.name": NAME, "gen_ai.tool.call.arguments": json.dumps(args, ensure_ascii=False)}) as tool:
-                    result = use_tool(root, name, args, verdicts)
-                    tool("gen_ai.tool.call.result", result[:2000])
-                if name == "done":
-                    finished = True
-                    break
-            except Exception as e:
-                result = f"error: {type(e).__name__}: {e}"
-            history += [f"You: {text.strip()}", f"Result: {result}"]
-        put("show_your_work.verdicts", len(verdicts))
-        put("show_your_work.finished", finished)
-        put("show_your_work.unchecked_numbers", len(missing(root, verdicts)))
-    return verdicts, finished
-
-if __name__ == "__main__":
-    label = sys.argv[1]
-    sent = tracing.start(f"show-your-work@{label}")
-    verdicts, finished = run(sys.argv[2] if len(sys.argv) > 2 else "sample")
-    tracing.save(f"results/{label}.json", {"sent_to_sentry": sent, "finished": finished, "verdicts": verdicts})
-    print(label, "finished" if finished else "stopped early", len(verdicts), "verdicts")
+def run(root, verdicts, prompt=PROMPT, tools=TOOLS):
+    history = ["Task: check README.md"]
+    for _ in range(MAX_TURNS):
+        text = model.ask(prompt + json.dumps(tools), tools, history)
+        name, result = "unreadable", ""
+        try:
+            step = json.loads(text[text.index("{"):text.rindex("}") + 1])
+            name, args = step["tool"], step.get("args") or {}
+            with model.tool_span(tools, name, args) as put:
+                result = use_tool(root, name, args, verdicts)
+                put("gen_ai.tool.call.result", result)
+            if name == "done":
+                return True
+        except Exception as e:
+            result = f"error: {type(e).__name__}: {e}"
+        history += [f"You: {text.strip()}", f"Result: {result}"]
+    return False
