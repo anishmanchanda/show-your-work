@@ -18,7 +18,7 @@ To test it, I used the README of The Catch, a project of mine about college scho
 
 ## Demo
 
-[[DEMO]]
+{% youtube Z5iaqx9KJ2w %}
 
 ## Code
 
