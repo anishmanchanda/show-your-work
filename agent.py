@@ -26,7 +26,7 @@ def ask(history):
             raise RuntimeError(reply["status"])
         use = reply["usage"]
         put("gen_ai.response.model", MODEL)
-        put("gen_ai.usage.input_tokens", use["input_tokens"])
+        put("gen_ai.usage.input_tokens", use["input_tokens"] + use["cache_read_tokens"])  # agy leaves cached tokens out; Sentry wants them in
         put("gen_ai.usage.output_tokens", use["output_tokens"])
         put("gen_ai.usage.cache_read.input_tokens", use["cache_read_tokens"])
         put("gen_ai.usage.reasoning.output_tokens", use["thinking_tokens"])
