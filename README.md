@@ -40,26 +40,26 @@ read -rs SENTRY_DSN && export SENTRY_DSN
 `send.sh` runs all three versions live, one after the other, and refuses to start without the variable. It never replays saved runs. `./send.sh v3` runs only one version.
 
 ## Results
-| | v1 (4 runs) | v2 (4 runs) | v3 (2 runs) |
+| | v1 (5 runs) | v2 (4 runs) | v3 (3 runs) |
 |---|---|---|---|
-| Time, clean runs only | 109 and 125 s | 114 and 130 s | 134 and 142 s |
-| `agy` calls | 7 to 13 | 7 to 8 | 9 and 9 |
-| Input tokens, cached ones included | 140,972 to 270,205 | 164,635 to 188,980 | 192,907 and 193,402 |
-| Cached part of the input | 17,280 to 107,010 | 86,491 to 125,762 | 123,739 and 138,543 |
-| Output tokens | 3,128 to 5,938 | 3,018 to 4,532 | 3,859 and 4,056 |
+| Time, runs that went alone | 109, 110 and 125 s | 114 and 130 s | 134, 142 and 160 s |
+| `agy` calls | 7 to 13 | 7 to 8 | 9 every time |
+| Input tokens, cached ones included | 140,972 to 270,205 | 164,635 to 188,980 | 192,907 to 193,402 |
+| Cached part of the input | 17,280 to 107,010 | 86,491 to 125,762 | 88,671 to 138,543 |
+| Output tokens | 3,070 to 5,938 | 3,018 to 4,532 | 3,810 to 4,056 |
 | Numbers with no verdict | 5 to 7 | 0 | 0 |
 | Planted mistakes caught, out of 4 | 4 every time | 4 every time | 4 every time |
 | True claims called wrong | 0 | 0 | 0 |
-| True numbers inside a claim called wrong | 5 to 12 | 1 to 5 | 1 and 1 |
-| "91% of colleges" filed as | skipped every time | not a result every time | no evidence both times |
+| True numbers inside a claim called wrong | 5 to 12 | 1 to 5 | 1 every time |
+| "91% of colleges" filed as | skipped every time | not a result every time | no evidence every time |
 
-Six of these runs are clean (`results/clean*`), two for each version: they went one at a time, with nothing else calling `agy`. The other four (`before-*` and `after-*`) came earlier. Some of those ran at the same time, so we leave out their timings, but their tokens and verdicts count. We stopped at two clean runs per version because the `agy` allowance was down to 20%, and the live runs for Sentry need the rest.
+Eight of these runs went one at a time, with nothing else calling `agy`: six local ones (`results/clean*`), two for each version, and two sent live to Sentry (`results/sentry-*`), one of v1 and one of v3. The other four (`before-*` and `after-*`) came earlier. Some of those ran at the same time, so we leave out their timings, but their tokens and verdicts count. We stopped there because the `agy` allowance was nearly used up.
 
 **What got better:** v2 and v3 give every number a verdict, and v3 also files the 91% claim correctly.
-**What didn't:** all three versions caught all four planted mistakes, so the changes didn't improve that. In the clean runs v3 was slower than v1. There's no token saving to claim: v1's runs differ so much from each other that their range covers v2 and v3.
+**What didn't:** all three versions caught all four planted mistakes, so the changes didn't improve that. In the runs that went alone v3 was slower than v1. There's no token saving to claim: v1's runs differ so much from each other that their range covers v2 and v3.
 
 ### How much of the input is `agy` itself
-We sent `agy` one tiny prompt, "Reply with the word ok.", three times. Each one used 18,195 input tokens (`results/overhead.json`). Our words are only a few of those. `agy` adds the rest to every call, and we can't see or remove it. In the clean runs it was about 85% to 90% of all input tokens.
+We sent `agy` one tiny prompt, "Reply with the word ok.", three times. Each one used 18,195 input tokens (`results/overhead.json`). Our words are only a few of those. `agy` adds the rest to every call, and we can't see or remove it. Counted once per call, it was 67% to 90% of all input tokens in the eight runs that went alone.
 
 ## Limits
 - We tested one README, and we changed the agent while looking at it. We don't know how well it does on others.

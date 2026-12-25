@@ -119,7 +119,7 @@ The dashboard after both live runs: 16 model calls, 341,357 tokens and 15 tool c
 
 **Broken tool calls:** the refused `done` calls are the useful ones. They're the agent being told it isn't finished. The v3 screenshot above shows one.
 
-**Conversations:** each run shows up as one conversation. You can read it from the first file it opens to the last `done`.
+**Conversations:** each run shows up as one conversation. You can read it from the first file it opens to its last step.
 
 ![End of the v3 conversation: 21 verdicts, a refused done, one more verdict, then done](screenshots/v3-transcript.png)
 
