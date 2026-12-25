@@ -1,14 +1,42 @@
-"""Summarise saved runs: time, tokens, repeated tool calls, and which planted mistakes were caught."""
-import collections, json, sys
-import pathlib
+"""One line per saved run, then the range and median for each version. Usage: .venv/bin/python report.py results/*.json"""
+import json, pathlib, statistics, sys
 from agent import missing
-key = json.load(open("answers.json"))
-for path in sys.argv[1:]:
-    r = json.load(open(path)); chats = [s for s in r["spans"] if s["op"] == "chat"]; tools = [s for s in r["spans"] if s["op"] == "execute_tool"]
-    wrong = [v for v in r["verdicts"] if v["status"] == "wrong"]
-    caught = [k["wrong"] for k in key if any(k["wrong"] in v["claim"] for v in wrong)]
-    calls = collections.Counter((s["name"], s["attrs"]["gen_ai.tool.call.arguments"]) for s in tools)
-    print(f"{path}: finished {r['finished']}, {len(chats)} model calls, {sum(s['seconds'] for s in chats):.0f} s, "
-          f"{sum(s['attrs'].get('gen_ai.usage.input_tokens', 0) for s in chats):,} input tokens ({sum(s['attrs'].get('gen_ai.usage.cache_read.input_tokens', 0) for s in chats):,} of them cached), {sum(s['attrs'].get('gen_ai.usage.output_tokens', 0) for s in chats):,} output tokens, "
-          f"{sum(n - 1 for n in calls.values())} repeated tool calls, {sum('error.type' in s['attrs'] for s in r['spans'])} errors, "
-          f"{len(r['verdicts'])} verdicts, numbers never checked: {missing(pathlib.Path("sample"), r["verdicts"])}, caught {len(caught)} of {len(key)} {caught}, other claims called wrong: {[v['claim'] for v in wrong if not any(k['wrong'] in v['claim'] for k in key)]}")
+
+KEY = json.load(open("answers.json"))
+SAMPLE = pathlib.Path("sample")
+
+def score(verdicts):
+    """Planted mistakes caught, and claims called wrong that hold no planted mistake."""
+    wrong = [v["claim"] for v in verdicts if v["status"] == "wrong"]
+    caught = [k["phrase"] for k in KEY if any(k["phrase"] in c for c in wrong)]
+    return caught, [c for c in wrong if not any(k["phrase"] in c for k in KEY)]
+
+def row(path):
+    r = json.load(open(path))
+    chats = [s for s in r["spans"] if s["op"] == "chat"]
+    total = lambda key: sum(s["attrs"].get(f"gen_ai.usage.{key}", 0) for s in chats)
+    caught, false = score(r["verdicts"])
+    # Runs from before the version was saved are named after the git tag they came from.
+    version = r.get("version") or {"before": "v1", "after": "v2"}[pathlib.Path(path).stem.split("-")[0]]
+    return {"run": pathlib.Path(path).stem, "version": version, "finished": r["finished"], "seconds": round(next(s["seconds"] for s in r["spans"] if s["op"] == "invoke_agent")),
+            "agy calls": len(chats), "input": total("input_tokens"), "of it cached": total("cache_read.input_tokens"), "output": total("output_tokens"),
+            "failed tools": sum("error.type" in s["attrs"] for s in r["spans"] if s["op"] == "execute_tool"), "verdicts": len(r["verdicts"]),
+            "unchecked numbers": len(missing(SAMPLE, r["verdicts"])), "caught": len(caught), "false alarms": len(false),
+            "91% filed as": next((v["status"] for v in r["verdicts"] if "91%" in v["claim"]), "skipped")}, false
+
+if __name__ == "__main__":
+    rows, alarms = [], []
+    for path in sys.argv[1:]:
+        one, false = row(path)
+        rows.append(one)
+        alarms += [f"{one['run']}: {c}" for c in false]
+    show = lambda v: f"{v:,}" if isinstance(v, int) and not isinstance(v, bool) else str(v)
+    print("| " + " | ".join(rows[0]) + " |\n|" + "---|" * len(rows[0]))
+    for r in rows:
+        print("| " + " | ".join(show(v) for v in r.values()) + " |")
+    print()
+    for version in sorted({r["version"] for r in rows}):
+        mine = [r for r in rows if r["version"] == version]
+        print(f"{version}, {len(mine)} runs: " + "; ".join(f"{k} {show(min(x))} to {show(max(x))}, median {show(round(statistics.median(x)))}"
+              for k in rows[0] if isinstance(rows[0][k], int) and k != "finished" for x in [[r[k] for r in mine]]))
+    print("Called wrong without a planted mistake:", alarms or "none")
