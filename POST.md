@@ -22,7 +22,7 @@ To test it, I used the README of The Catch, a project of mine about college scho
 
 ## Code
 
-{% github anishmanchanda/show-your-work %}
+{% github anishmanchanda/show-your-work no-readme %}
 
 ## How I Traced My Agent with Sentry
 
