@@ -8,3 +8,4 @@
 - **The third version was picked with six replayed model calls**, saved in `results/probes/`. Two had the old wording, two a new prompt and two a new tool description. The claim was only judged in one replay of each pair.
 - **Token counts:** `agy` doesn't explain its token fields. We add its cached tokens to its input tokens, because in all but one call the cached number is bigger than the input number and can't be part of it. In the exception (`cleanC-1-v2`, fifth call) adding them is our best reading. We corrected `before-1` and `before-2` the same way.
 - **We only tested one sample.** The changes were made while looking at it, so the results don't show how well the agent does on other projects.
+- **Sentry:** two runs went live to Sentry on 25 December, `sentry-20261225-150939-1-v3` and `sentry-20261225-151311-1-v1`. No old run was replayed. The pictures in `screenshots/` are Sentry's own pages with the side menus cropped off.

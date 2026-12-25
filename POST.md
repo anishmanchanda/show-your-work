@@ -36,38 +36,38 @@ Each span has the same `gen_ai.conversation.id`, so Sentry can group a run as on
 
 One thing to know if you wrap a command line program: Sentry's Python SDK also traces subprocesses. For us that would have added a span named after the whole command, prompt included. I turned that integration off.
 
-[[SCREENSHOT: AI Agents overview]]
+![Sentry's Agents page with both live runs, one conversation each. The final version has one error](screenshots/conversations.png)
 
 ## What the Traces Showed
 
-I ran three versions of the agent. The numbers below come from the span records the agent saves on my machine, from runs on 25 December. [[UPDATE: replace with the live runs shown in the screenshots]]
+I ran three versions of the agent. All runs are from 25 December. Two of them, one of v1 and one of v3, went live to Sentry and are the ones in the screenshots. The rest were traced the same way but only saved on my machine.
 
-| | v1 (4 runs) | v2 (4 runs) | v3 (2 runs) |
+| | v1 (5 runs) | v2 (4 runs) | v3 (3 runs) |
 |---|---|---|---|
-| Time, clean runs only | 109 and 125 s | 114 and 130 s | 134 and 142 s |
-| `agy` calls | 7 to 13 | 7 to 8 | 9 and 9 |
-| Input tokens, cached ones included | 140,972 to 270,205 | 164,635 to 188,980 | 192,907 and 193,402 |
-| Cached part of the input | 17,280 to 107,010 | 86,491 to 125,762 | 123,739 and 138,543 |
-| Output tokens | 3,128 to 5,938 | 3,018 to 4,532 | 3,859 and 4,056 |
+| Time, runs that went alone | 109, 110 and 125 s | 114 and 130 s | 134, 142 and 160 s |
+| `agy` calls | 7 to 13 | 7 to 8 | 9 every time |
+| Input tokens, cached ones included | 140,972 to 270,205 | 164,635 to 188,980 | 192,907 to 193,402 |
+| Cached part of the input | 17,280 to 107,010 | 86,491 to 125,762 | 88,671 to 138,543 |
+| Output tokens | 3,070 to 5,938 | 3,018 to 4,532 | 3,810 to 4,056 |
 | Numbers with no verdict | 5 to 7 | 0 | 0 |
 | Planted mistakes caught, out of 4 | 4 every time | 4 every time | 4 every time |
 | True claims called wrong | 0 | 0 | 0 |
-| True numbers inside a claim called wrong | 5 to 12 | 1 to 5 | 1 and 1 |
-| "91% of colleges" filed as | skipped every time | not a result every time | no evidence both times |
+| True numbers inside a claim called wrong | 5 to 12 | 1 to 5 | 1 every time |
+| "91% of colleges" filed as | skipped every time | not a result every time | no evidence every time |
 
-This is a small sample. Some of the earlier runs of v1 and v2 went at the same time, so their timings are left out. The times come from two runs of each version that went one at a time.
+This is a small sample. Some of the earlier runs of v1 and v2 went at the same time, so their timings are left out. The times come from runs that went one at a time.
 
 ### 1. How the agent performs
 
-**Nearly all of the input isn't mine.** I sent `agy` one tiny prompt, "Reply with the word ok." It used 18,195 input tokens, three times out of three. My sentence is only a few of them. The rest is what `agy` adds by itself: its own instructions, and probably its own tools, which I can't see. It adds them to every call, so it was about 85% to 90% of all the input tokens in the six runs I timed.
+**Nearly all of the input isn't mine.** I sent `agy` one tiny prompt, "Reply with the word ok." It used 18,195 input tokens, three times out of three. My sentence is only a few of them. The rest is what `agy` adds by itself: its own instructions, and probably its own tools, which I can't see. It adds them to every call. Counted once per call, that's 67% to 90% of all the input tokens in the eight runs I timed.
 
-**Nearly all the time is waiting for the model.** Most calls took 13 to 17 seconds. The ones that wrote a big batch of verdicts took 22 to 26. My own tools took almost no time, so fewer calls is the best way to make this agent faster.
+**Nearly all the time is waiting for the model.** Most calls took 13 to 18 seconds. The ones that wrote a big batch of verdicts took 22 to 26. My own tools took almost no time, so fewer calls is the best way to make this agent faster.
 
-I can't give a cost. `agy` doesn't report one, and I have no price for the model name it uses.
+I can't give a cost. `agy` doesn't report one, and Sentry shows a dash for this model name.
 
 ### 2. What went wrong
 
-**The first version stopped early and looked fine.** It caught all four planted mistakes and said it was done. But it left five to seven numbers with no verdict. One of them, every time, was "91% of colleges", the biggest claim in the README. In three of its four runs it also put whole paragraphs under one "wrong" verdict, so 12 true numbers got the same label as the false ones.
+**The first version stopped early and looked fine.** It caught all four planted mistakes and said it was done. But it left five to seven numbers with no verdict. One of them, every time, was "91% of colleges", the biggest claim in the README. In four of its five runs it also put whole paragraphs under one "wrong" verdict, so 12 true numbers got the same label as the false ones.
 
 **Then I fooled myself about tokens.** My second version records verdicts in batches. Going by `agy`'s `input_tokens`, my first two runs of version one used 252,925 and 125,117, and the first two of version two used 61,033 and 78,144. It looked like a big saving. It wasn't. `agy` leaves cached tokens out of `input_tokens`, and Sentry's docs say the input total should include them. In all but one of the calls with cached tokens, the cached number was bigger than the "input" number, so it couldn't be a part of it. My second version just had more of its input cached. With the cached tokens added back, the same four runs used 270,205 and 159,677, then 168,553 and 164,635. The saving was gone.
 
@@ -75,7 +75,9 @@ I can't give a cost. `agy` doesn't report one, and I have no price for the model
 
 **Some calls look like two.** In the full runs, four `chat` spans, all in version two, had 41,000 to 44,500 input tokens, about twice as many as the calls next to them. Where I saved `agy`'s own reply, it still said it took one turn. I think `agy` asked the model twice inside one call, but I can't see inside it to be sure.
 
-[[SCREENSHOT: v1 AI Spans]]
+This is the live v1 run. It records four verdicts, all "wrong", and stops. Nothing in it is red, and that's the problem: Sentry shows 0 errors for a run that skipped five numbers.
+
+![Timeline of the live v1 run: 7 model calls, 144K tokens, 0 errors](screenshots/v1-timeline.png)
 
 ### 3. How I fixed it
 
@@ -89,31 +91,37 @@ I can't give a cost. `agy` doesn't report one, and I have no price for the model
 | Tool description | `no_evidence` | left the claim out |
 | Prompt | `no_evidence` | opened more files first |
 
-For each change, the claim was judged in only one of the two replays, and both times the label was right. So either text could be the cause. I changed the prompt, because it's probably behind the skipping too: it asked about each number the README "claims as a result", and a government statistic isn't the project's own result. Now it asks about each number. Six replays are a small test, so I checked it with full runs. Both full runs of version three filed the 91% claim as `no_evidence`. All four runs of version two had filed it as `not_a_result`. Version three also opened the data file by itself and found the proof for two grade limits that version two had waved through as "not a result".
+For each change, the claim was judged in only one of the two replays, and both times the label was right. So either text could be the cause. I changed the prompt, because it's probably behind the skipping too: it asked about each number the README "claims as a result", and a government statistic isn't the project's own result. Now it asks about each number. Six replays are a small test, so I checked it with full runs. All three full runs of version three filed the 91% claim as `no_evidence`. All four runs of version two had filed it as `not_a_result`. Version three also opened the data file by itself and found the proof for two grade limits that version two had waved through as "not a result".
 
 **The tokens:** I add the cached tokens back before sending the span, and I also save what `agy` said, so anyone can check the sum.
 
-**What didn't get better:** All three versions caught all four planted mistakes, so my changes didn't improve that. In the timed runs, version three was slower: 134 and 142 seconds, against 109 and 125 for version one. I can't claim a token saving either. Version one's runs went from 140,972 to 270,205 input tokens, and version three's sit inside that range. The quote check is weak too: in one run, version three backed up "nine real colleges" with a quote that only shows where the list starts.
+**What didn't get better:** All three versions caught all four planted mistakes, so my changes didn't improve that. In the timed runs, version three was slower: 134 to 160 seconds, against 109 to 125 for version one. I can't claim a token saving either. Version one's runs went from 140,972 to 270,205 input tokens, and version three's sit inside that range. The quote check is weak too: in one run, version three backed up "nine real colleges" with a quote that only shows where the list starts.
 
-[[SCREENSHOT: v3 AI Spans]]
+Here is the live v3 run at the moment it tried to stop too early. The red `done` was refused with "no verdict yet for: 23; 104708". The next call fills the gap, and the last `done` goes through.
+
+![Timeline of the live v3 run with the refused done call selected](screenshots/v3-refused-done.png)
 
 ## Traces and Screenshots
 
-[[SCREENSHOT: AI Agents models]]
+![Token breakdown of one chat span: 23,990 input, of which 17,836 were read from cache](screenshots/v3-cached-tokens.png)
 
-[[SCREENSHOT: AI Agents tools]]
+One `chat` span with its tokens split up: 23,990 in, and 17,836 of those came from the cache. This is the split I got wrong at first.
 
-[[SCREENSHOT: chat tokens]]
+![AI Agents Overview dashboard: 16 model calls, 341,357 tokens, 15 tool calls](screenshots/dashboard-exact.png)
+
+The dashboard after both live runs: 16 model calls, 341,357 tokens and 15 tool calls. My own records add up to exactly the same.
+
+**Watch out if you have little data.** About a minute later the same dashboard said 32 model calls, 690,408 tokens and 40 tool calls, and no agent runs, though nothing new had been sent. Every count was a multiple of 8, so my guess is that Sentry had started to estimate the totals from one record in eight. The pages for single runs stayed exact, so I used those.
+
+![The same dashboard a little later: 32 model calls, 690,408 tokens, 40 tool calls, no agent runs](screenshots/dashboard-estimated.png)
 
 ## Bonus
 
-**Broken tool calls:** the refused `done` calls are the useful ones. They're the agent being told it isn't finished.
+**Broken tool calls:** the refused `done` calls are the useful ones. They're the agent being told it isn't finished. The v3 screenshot above shows one.
 
-[[SCREENSHOT: refused done]]
+**Conversations:** each run shows up as one conversation. You can read it from the first file it opens to the last `done`.
 
-**Conversations:** [[CONFIRM after the live run: each run shows as one conversation, with the README, the files and the verdicts in order]]
-
-[[SCREENSHOT: v3 conversation]]
+![End of the v3 conversation: 21 verdicts, a refused done, one more verdict, then done](screenshots/v3-transcript.png)
 
 **Wasted tokens:** the 18,195 tokens `agy` adds to every call. I can't remove them, but I can make fewer calls.
 
