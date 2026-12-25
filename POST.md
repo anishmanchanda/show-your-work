@@ -73,7 +73,7 @@ I can't give a cost. `agy` doesn't report one, and I have no price for the model
 
 **The second version hid a claim.** It couldn't finish until every number had a verdict. So it filed "91% of colleges leave out or understate what students will really pay" as `not_a_result`. That is a factual claim, and no saved file backs it up. The right answer is `no_evidence`.
 
-**Some calls were really two.** In the full runs, four `chat` spans, all in version two, had 41,000 to 44,500 input tokens, about twice as many as the calls next to them. Where I saved `agy`'s own reply, it still said it took one turn. I think `agy` asked the model twice inside one call, but I can't see inside it to be sure.
+**Some calls look like two.** In the full runs, four `chat` spans, all in version two, had 41,000 to 44,500 input tokens, about twice as many as the calls next to them. Where I saved `agy`'s own reply, it still said it took one turn. I think `agy` asked the model twice inside one call, but I can't see inside it to be sure.
 
 [[SCREENSHOT: v1 AI Spans]]
 
