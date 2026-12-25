@@ -22,7 +22,7 @@ To test it, I used the README of The Catch, a project of mine about college scho
 
 ## Code
 
-[[CODE LINK]]
+{% github anishmanchanda/show-your-work %}
 
 ## How I Traced My Agent with Sentry
 
@@ -36,7 +36,7 @@ Each span has the same `gen_ai.conversation.id`, so Sentry can group a run as on
 
 One thing to know if you wrap a command line program: Sentry's Python SDK also traces subprocesses. For us that would have added a span named after the whole command, prompt included. We turned that integration off.
 
-![Sentry's Agents page with both live runs, one conversation each. The final version has one error](screenshots/conversations.png)
+![Sentry's Agents page with both live runs, one conversation each. The final version has one error](https://raw.githubusercontent.com/anishmanchanda/show-your-work/main/screenshots/conversations.png)
 
 ## What the Traces Showed
 
@@ -77,7 +77,7 @@ We can't give a cost. `agy` doesn't report one, and Sentry shows a dash for this
 
 This is the live v1 run. It records four verdicts, all "wrong", and stops. Nothing in it is red, and that's the problem: Sentry shows 0 errors for a run that skipped five numbers.
 
-![Timeline of the live v1 run: 7 model calls, 144K tokens, 0 errors](screenshots/v1-timeline.png)
+![Timeline of the live v1 run: 7 model calls, 144K tokens, 0 errors](https://raw.githubusercontent.com/anishmanchanda/show-your-work/main/screenshots/v1-timeline.png)
 
 ### 3. How we fixed it
 
@@ -99,21 +99,21 @@ For each change, the claim was judged in only one of the two replays, and both t
 
 Here is the live v3 run at the moment it tried to stop too early. The red `done` was refused with "no verdict yet for: 23; 104708". The next call fills the gap, and the last `done` goes through.
 
-![Timeline of the live v3 run with the refused done call selected](screenshots/v3-refused-done.png)
+![Timeline of the live v3 run with the refused done call selected](https://raw.githubusercontent.com/anishmanchanda/show-your-work/main/screenshots/v3-refused-done.png)
 
 ## Traces and Screenshots
 
-![Token breakdown of one chat span: 23,990 input, of which 17,836 were read from cache](screenshots/v3-cached-tokens.png)
+![Token breakdown of one chat span: 23,990 input, of which 17,836 were read from cache](https://raw.githubusercontent.com/anishmanchanda/show-your-work/main/screenshots/v3-cached-tokens.png)
 
 One `chat` span with its tokens split up: 23,990 in, and 17,836 of those came from the cache. This is the split Claude got wrong at first.
 
-![AI Agents Overview dashboard: 16 model calls, 341,357 tokens, 15 tool calls](screenshots/dashboard-exact.png)
+![AI Agents Overview dashboard: 16 model calls, 341,357 tokens, 15 tool calls](https://raw.githubusercontent.com/anishmanchanda/show-your-work/main/screenshots/dashboard-exact.png)
 
 The dashboard after both live runs: 16 model calls, 341,357 tokens and 15 tool calls. Our own records add up to exactly the same.
 
 **Watch out if you have little data.** About a minute later the same dashboard said 32 model calls, 690,408 tokens and 40 tool calls, and no agent runs, though nothing new had been sent. Every count was a multiple of 8, so our guess is that Sentry had started to estimate the totals from one record in eight. The pages for single runs stayed exact, so we used those.
 
-![The same dashboard a little later: 32 model calls, 690,408 tokens, 40 tool calls, no agent runs](screenshots/dashboard-estimated.png)
+![The same dashboard a little later: 32 model calls, 690,408 tokens, 40 tool calls, no agent runs](https://raw.githubusercontent.com/anishmanchanda/show-your-work/main/screenshots/dashboard-estimated.png)
 
 ## Bonus
 
@@ -121,7 +121,7 @@ The dashboard after both live runs: 16 model calls, 341,357 tokens and 15 tool c
 
 **Conversations:** each run shows up as one conversation. You can read it from the first file it opens to its last step.
 
-![End of the v3 conversation: 21 verdicts, a refused done, one more verdict, then done](screenshots/v3-transcript.png)
+![End of the v3 conversation: 21 verdicts, a refused done, one more verdict, then done](https://raw.githubusercontent.com/anishmanchanda/show-your-work/main/screenshots/v3-transcript.png)
 
 **Wasted tokens:** the 18,195 tokens `agy` adds to every call. We can't remove them, but we can make fewer calls.
 
