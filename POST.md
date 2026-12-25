@@ -127,4 +127,4 @@ The dashboard after both live runs: 16 model calls, 341,357 tokens and 15 tool c
 
 ---
 
-**How this was made:** Claude wrote the code, ran the experiments and drafted this post, under my direction. The token mistake described above was Claude's. Gemini, through `agy`, is the model inside the agent. The video is narrated by an AI voice. The four wrong numbers were planted on purpose, and the sample README is from my own project. We only tested this one README, so we don't know how well the agent does on others.
+**How this was made:** Claude wrote the code, ran the experiments and drafted this post, under my direction. The token mistake described above was Claude's. Gemini, through `agy`, is the model inside the agent. The video has no sound, only captions. The four wrong numbers were planted on purpose, and the sample README is from my own project. We only tested this one README, so we don't know how well the agent does on others.
