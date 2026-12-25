@@ -1,0 +1,29 @@
+11 of 21 pairs flip (52%) if only the cheaper college's scholarship is lost at its first check. Pass mark: 30%.
+- Alabama in Huntsville is $37,496 cheaper than Arkansas, or $6,504 dearer after losing it
+- Alabama in Huntsville is $27,296 cheaper than Mississippi State, or $16,704 dearer after losing it
+- Murray State is $4,208 cheaper than Alabama in Huntsville, or $25,792 dearer after losing it
+- Arkansas is $17,584 cheaper than Auburn, or $42,518 dearer after losing it
+- Arkansas is $32,232 cheaper than Kentucky, or $27,870 dearer after losing it
+- Mississippi State is $10,200 cheaper than Arkansas, or $46,800 dearer after losing it
+- Auburn is $14,648 cheaper than Kentucky, or $45,352 dearer after losing it
+- Mississippi State is $27,784 cheaper than Auburn, or $29,216 dearer after losing it
+- Auburn is $53,108 cheaper than Ohio State, or $6,892 dearer after losing it
+- Mississippi State is $42,432 cheaper than Kentucky, or $14,568 dearer after losing it
+- Kentucky is $38,460 cheaper than Ohio State, or $9,540 dearer after losing it
+Alabama in Huntsville: four years $77,848
+Arkansas: four years $115,344
+Auburn: four years $132,928
+Kentucky: four years $147,576
+Mississippi State: four years $105,144
+Murray State: four years $73,640
+Ohio State: four years $186,036
+
+4 of 21 pairs flip when the same grades count at both colleges, starting from the page's example grades (3.27 average):
+- Murray State against Alabama in Huntsville: 6 courses one letter lower
+- Mississippi State against Arkansas: 3 courses one letter lower
+- Auburn against Ohio State: 3 courses one letter lower
+- Kentucky against Ohio State: 3 courses one letter lower
+
+India, with each year's published fees: BML Munjal Rs 10,34,430 with the scholarship kept, Rs 23,69,430 if lost after year 1. Bennett Rs 14,65,000 to Rs 15,39,790 with its scholarship kept.
+
+India, from a 9.0 average: BML Munjal is Rs 4,80,000 cheaper than Bennett, until 6 courses come in one letter lower. Then it costs Rs 7,80,000 more.

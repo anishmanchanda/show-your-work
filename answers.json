@@ -1,0 +1,22 @@
+[
+ {
+  "wrong": "$12,200",
+  "right": "$10,200",
+  "phrase": "$12,200 cheaper"
+ },
+ {
+  "wrong": "634",
+  "right": "534",
+  "phrase": "634 of them"
+ },
+ {
+  "wrong": "7",
+  "right": "4",
+  "phrase": "7 of 21 flip"
+ },
+ {
+  "wrong": "₹8,70,000",
+  "right": "₹7,80,000",
+  "phrase": "₹8,70,000 dearer"
+ }
+]
