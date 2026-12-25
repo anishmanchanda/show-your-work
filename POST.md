@@ -93,7 +93,7 @@ Changing either text fixed the label. I changed the prompt, because it had cause
 
 **The tokens:** I add the cached tokens back before sending the span, and I also save what `agy` said, so anyone can check the sum.
 
-**What didn't get better:** All three versions caught all four planted mistakes, so my changes didn't improve that. Version three is also the slowest and uses the most tokens: 134 and 142 seconds, against 109 and 125 for version one. It does more checking, and that costs calls. The first version looked cheap because it skipped work.
+**What didn't get better:** All three versions caught all four planted mistakes, so my changes didn't improve that. Version three is also the slowest and uses the most tokens: 134 and 142 seconds, against 109 and 125 for version one. It does more checking, and that costs calls. The first version looked cheap because it skipped work. The quote check is weak too: in one run, version three backed up "nine real colleges" with a quote that only shows where the list starts.
 
 [[SCREENSHOT: v3 AI Spans]]
 
